@@ -2,10 +2,18 @@
 
 namespace App\NativeComponents;
 
+use App\Models\AuthToken;
+use App\NativeComponents\Concerns\DisplaysLocalTime;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
+use Native\Mobile\AsyncTask;
 use Native\Mobile\Edge\NativeComponent;
+use Native\Mobile\Facades\Dialog;
 
 class ChatDetail extends NativeComponent
 {
+    use DisplaysLocalTime;
+
     public string $name = '';
 
     public array $messages = [];
@@ -14,22 +22,28 @@ class ChatDetail extends NativeComponent
 
     public int $currentUserId = 1;
 
+    public bool $loading = true;
+
     public function mount(): void
     {
-        $this->name = 'Sarah Miller';
+        $token = AuthToken::current();
+        $id = $this->param('id');
 
-        $this->messages = [
-            ['id' => 1, 'user_id' => 2, 'text' => 'Quick one before I forget: are we still on for the design review on Friday?', 'time' => '4:02 PM', 'date' => 'Yesterday'],
-            ['id' => 2, 'user_id' => 1, 'text' => 'Yes!', 'time' => '4:15 PM', 'date' => 'Yesterday'],
-            ['id' => 3, 'user_id' => 1, 'text' => "I'll have my notes on the new screens ready before then.", 'time' => '4:15 PM', 'date' => 'Yesterday'],
-            ['id' => 4, 'user_id' => 2, 'text' => 'Perfect.', 'time' => '4:20 PM', 'date' => 'Yesterday'],
-            ['id' => 5, 'user_id' => 2, 'text' => "Hey! I just finished the new design specs for onboarding. I think you're going to love how the welcome flow turned out, especially the first screen.", 'time' => '10:24 AM', 'date' => 'Today'],
-            ['id' => 6, 'user_id' => 1, 'text' => 'Send them over!', 'time' => '10:26 AM', 'date' => 'Today'],
-            ['id' => 7, 'user_id' => 2, 'text' => "Done. Three things I'd love your eyes on:\nthe welcome screen\nthe sign-up form\nthe permissions step", 'time' => '10:28 AM', 'date' => 'Today'],
-            ['id' => 8, 'user_id' => 1, 'text' => 'Ok', 'time' => '10:30 AM', 'date' => 'Today'],
-            ['id' => 9, 'user_id' => 1, 'text' => "I'll take a proper look this afternoon.", 'time' => '10:31 AM', 'date' => 'Today'],
-            ['id' => 10, 'user_id' => 2, 'text' => 'Did you see the new design specs? I think the onboarding flow looks much cleaner now, but we should go over the colours before Friday.', 'time' => '10:45 AM', 'date' => 'Today'],
-        ];
+        AsyncTask::dispatch(static function () use ($token, $id) {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->get(config('services.syncup.base_url').'/chats/'.$id);
+
+            return ['data' => $response->json('data'), 'meta' => $response->json('meta')];
+        })->finished(function (array $result) {
+            $this->name = $result['data']['name'];
+            $this->currentUserId = $result['meta']['current_user_id'];
+            $this->messages = array_map(fn (array $m) => $this->formatMessage($m), $result['data']['messages']);
+            $this->loading = false;
+        })->failed(function () {
+            $this->loading = false;
+            Dialog::toast("Couldn't load this conversation.");
+        });
     }
 
     public function navTitle(): string
@@ -40,5 +54,27 @@ class ChatDetail extends NativeComponent
     public function render(): \Illuminate\View\View
     {
         return view('native.chat-detail');
+    }
+
+    private function formatMessage(array $message): array
+    {
+        $at = $this->localTime($message['created_at']);
+
+        return [
+            'id' => $message['id'],
+            'user_id' => $message['user_id'],
+            'text' => $message['body'],
+            'time' => $at->format('g:i A'),
+            'date' => $this->dayLabel($at),
+        ];
+    }
+
+    private function dayLabel(Carbon $at): string
+    {
+        return match (true) {
+            $at->isToday() => 'Today',
+            $at->isYesterday() => 'Yesterday',
+            default => $at->format('M j, Y'),
+        };
     }
 }

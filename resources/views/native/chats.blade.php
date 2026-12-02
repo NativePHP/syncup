@@ -1,4 +1,21 @@
-@if (empty($chats))
+@if ($loading)
+    <column fill
+            class="bg-theme-background"
+            :opacity="0.5"
+            :animate-duration="900"
+            animate-easing="ease-in-out"
+            :animate-loop="true">
+        @foreach ([140, 180, 110, 160, 130, 170, 120] as $width)
+            <row class="w-full items-center gap-3 px-4 py-3">
+                <column class="w-[46] h-[46] rounded-full bg-theme-surface-variant" />
+                <column class="flex-1 gap-2">
+                    <column class="w-[{{ $width }}] h-[14] rounded-full bg-theme-surface-variant" />
+                    <column class="w-[220] h-[12] rounded-full bg-theme-surface-variant" />
+                </column>
+            </row>
+        @endforeach
+    </column>
+@elseif (empty($chats))
     <column fill class="items-center justify-center px-8 gap-4 bg-theme-background">
         <column class="w-[84] h-[84] rounded-full bg-theme-primary/15 items-center justify-center">
             <icon name="message" :size="38" class="text-theme-primary" />
