@@ -28,7 +28,7 @@
                     @php $mine = $m['user_id'] === $currentUserId; @endphp
 
                     @if ($mine)
-                        <column class="w-full items-end gap-1">
+                        <column class="w-full items-end gap-1 {{ $m['pending'] ? 'opacity-50' : '' }}">
                             <column class="max-w-[280] bg-theme-primary rounded-3xl rounded-br-none px-4 py-3">
                                 <text class="text-base text-theme-on-primary whitespace-pre-line leading-relaxed">{{ $m['text'] }}</text>
                             </column>
@@ -55,7 +55,7 @@
             :min-lines="1"
             :max-lines="5"
             class="flex-1 bg-theme-surface-variant rounded-3xl px-4 py-3 text-theme-on-surface" />
-        <pressable a11y-label="Send message" class="bg-theme-primary rounded-2xl w-[48] h-[48] items-center justify-center">
+        <pressable @press="send" a11y-label="Send message" class="bg-theme-primary rounded-2xl w-[48] h-[48] items-center justify-center">
             <icon name="paperplane.fill" :size="20" class="text-theme-on-primary" />
         </pressable>
     </row>

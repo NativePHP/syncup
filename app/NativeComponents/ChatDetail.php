@@ -51,6 +51,69 @@ class ChatDetail extends NativeComponent
         return $this->name;
     }
 
+    public function send(): void
+    {
+        $body = trim($this->draft);
+
+        if ($body === '') {
+            return;
+        }
+
+        $this->draft = '';
+
+        $tempId = 'temp-' . uniqid();
+
+        $this->messages[] = $this->formatMessage([
+            'id' => $tempId,
+            'user_id' => $this->currentUserId,
+            'body' => $body,
+            'created_at' => now()->toIso8601String(),
+        ]);
+
+        $token = AuthToken::current();
+        $id = $this->param('id');
+
+        AsyncTask::dispatch(static function () use ($token, $id, $body) {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->post(config('services.syncup.base_url') . '/chats/' . $id . '/messages', ['body' => $body]);
+
+            return ['ok' => $response->successful(), 'data' => $response->json('data')];
+        })->finished(function (array $result) use ($tempId, $body) {
+            if (! $result['ok']) {
+                $this->undoSend($tempId, $body);
+
+                return;
+            }
+
+            $this->replaceMessage($tempId, $this->formatMessage($result['data']));
+        })->failed(function () use ($tempId, $body) {
+            $this->undoSend($tempId, $body);
+        });
+    }
+
+    private function undoSend(string $tempId, string $body): void
+    {
+        $this->messages = array_values(
+            array_filter($this->messages, fn (array $m) => $m['id'] !== $tempId)
+        );
+
+        $this->draft = $body;
+
+        Dialog::toast("Couldn't send your message.");
+    }
+
+    private function replaceMessage(string $tempId, array $message): void
+    {
+        foreach ($this->messages as $i => $m) {
+            if ($m['id'] === $tempId) {
+                $this->messages[$i] = $message;
+
+                return;
+            }
+        }
+    }
+
     public function render(): \Illuminate\View\View
     {
         return view('native.chat-detail');
@@ -66,6 +129,7 @@ class ChatDetail extends NativeComponent
             'text' => $message['body'],
             'time' => $at->format('g:i A'),
             'date' => $this->dayLabel($at),
+            'pending' => str_starts_with((string) $message['id'], 'temp-'),
         ];
     }
 

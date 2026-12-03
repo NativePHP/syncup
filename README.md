@@ -20,6 +20,7 @@ Each commit holds the work from one video in the course, so you can jump to the 
 | `The Chat List in EDGE` | The chat list with custom rows, press feedback, accessibility labels, and an empty state |
 | `The Conversation Screen` | Message bubbles, date separators, opening on the latest message, and the typing box |
 | `Fetching Data from the Cloud` | Loading chats and conversations from the backend, loading skeletons, and times in the phone's time zone |
+| `Sending Messages` | Sending messages with optimistic updates, a faded pending state, and undoing a failed send |
 
 ## Getting Started
 
