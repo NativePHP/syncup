@@ -38,6 +38,7 @@ class NativeServiceProvider extends ServiceProvider
         return [
             NativeUIServiceProvider::class,
             BrowserServiceProvider::class,
+            \NativePHP\Vibe\VibeServiceProvider::class,
         ];
     }
 }

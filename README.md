@@ -21,6 +21,7 @@ Each commit holds the work from one video in the course, so you can jump to the 
 | `The Conversation Screen` | Message bubbles, date separators, opening on the latest message, and the typing box |
 | `Fetching Data from the Cloud` | Loading chats and conversations from the backend, loading skeletons, and times in the phone's time zone |
 | `Sending Messages` | Sending messages with optimistic updates, a faded pending state, and undoing a failed send |
+| `Broadcasting with Reverb and Vibe` | Installing the Vibe plugin, connecting to Reverb, and hearing new messages on a chat's private channel |
 
 ## Getting Started
 

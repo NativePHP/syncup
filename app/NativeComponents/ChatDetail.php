@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Native\Mobile\AsyncTask;
 use Native\Mobile\Edge\NativeComponent;
 use Native\Mobile\Facades\Dialog;
+use NativePHP\Vibe\Facades\Vibe;
 
 class ChatDetail extends NativeComponent
 {
@@ -44,6 +45,9 @@ class ChatDetail extends NativeComponent
             $this->loading = false;
             Dialog::toast("Couldn't load this conversation.");
         });
+
+        Vibe::private('chat.'.$this->param('id'))
+            ->on('MessageSent', fn (object $e) => Dialog::toast($e->body));
     }
 
     public function navTitle(): string
